@@ -1,14 +1,8 @@
 namespace MoNet;
 
-/// <summary>
-/// An operation that did not produce a value, and why.
-/// </summary>
-/// <remarks>
-/// Holds the <see cref="Failure"/> rather than copying its fields, so the same failure can be handed up through
-/// a caller of a different value type — see <see cref="Failure.AsType{TValue}"/>.
-/// </remarks>
-/// <param name="Failure">Why the operation did not produce a value.</param>
-/// <typeparam name="TValue">What the operation would have produced.</typeparam>
+/// <summary>A failed <see cref="Either{TValue}"/>. Holds the <see cref="MoNet.Failure"/>.</summary>
+/// <param name="Failure">The failure.</param>
+/// <typeparam name="TValue">The type of the value on success.</typeparam>
 public sealed record Failed<TValue>(Failure Failure) : Either<TValue>
 {
     public override bool DidFail => true;
