@@ -35,7 +35,13 @@ jobs:
           dotnet-version: 10.0.x
 
       - name: Build
-        run: dotnet build moNET.slnx
+        run: dotnet build moNET.slnx -warnaserror
+
+      - name: Check formatting
+        run: dotnet format moNET.slnx --verify-no-changes --no-restore
 
       - name: Test
         run: dotnet test moNET.slnx --no-build
+
+      - name: Pack
+        run: dotnet pack src/MoNet/MoNet.csproj -c Release -warnaserror
