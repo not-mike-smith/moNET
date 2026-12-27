@@ -141,12 +141,7 @@ public class EitherTests
 
     // ── What the type refuses to let you do ──────────────────────────────────
 
-    /* Deliberately no Value on the base: it would be answerable on a failure, and a caller would reach it by
-       casting — the runtime exception this type replaces. The sketch it grew from had the payload on its shared
-       interface, so `failure.Result` compiled and threw.
-
-       DidFail is not the same hazard and is expected to be here. A boolean cannot be used to reach a value it
-       does not carry. */
+    /* A Value on Either would have nothing to return on a failure. DidFail always has an answer. */
     [Fact]
     public void TheBaseTypeAnswersWhetherItFailedButNeverWithAValue()
     {
