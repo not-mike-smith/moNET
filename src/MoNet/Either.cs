@@ -15,7 +15,7 @@ public abstract record Either<TValue>
     private protected Either() { }
 
     /// <summary>True if this holds a <see cref="Failure"/>, false if it holds a value.</summary>
-    public abstract bool DidFail {get;}
+    public abstract bool DidFail { get; }
 
     /// <summary>Calls the matching function and returns its result.</summary>
     /// <typeparam name="TOut">The return type of both functions.</typeparam>
