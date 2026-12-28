@@ -88,7 +88,7 @@ Use(value);
   parameter would have said it in the type, at the price of two arguments everywhere and failures that no
   longer chain across vocabularies.
 - **`FailureReason` names no transport.** Mapping one to an HTTP status, an exit code or a dialog belongs to
-  the outermost layer; nothing here chooses between `400` and `422`.
+  the outermost layer. The docstrings suggest HTTP statuses, but no code here maps to them.
 - **`Map` on a transform returning null** gives a `Succeeded` wrapping null rather than a failure. `Either`
   says whether an operation worked, not whether its answer was non-null.
 
