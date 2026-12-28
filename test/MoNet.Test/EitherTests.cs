@@ -301,4 +301,11 @@ public class EitherTests
     {
         Enum.GetValues<FailureCategory>().Should().NotContain(default(FailureCategory));
     }
+
+    /* The compiler allows two members to share a value, and they would then compare equal. */
+    [Fact]
+    public void EveryFailureCategoryHasItsOwnValue()
+    {
+        Enum.GetValues<FailureCategory>().Should().OnlyHaveUniqueItems();
+    }
 }

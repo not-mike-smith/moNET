@@ -16,7 +16,7 @@ public enum FailureCategory
     Unprocessable = 3,
 
     /// <summary>The request conflicts with the subject's current state.</summary>
-    /// <remarks>HTTP: 409 Conflict.</remarks>
+    /// <remarks>HTTP: 409 Conflict, or 412 Precondition Failed.</remarks>
     Conflict = 4,
 
     /// <summary>The operation is not implemented for this subject.</summary>
@@ -26,4 +26,28 @@ public enum FailureCategory
     /// <summary>The caller is not expected to be able to correct this failure.</summary>
     /// <remarks>HTTP: 500 Internal Server Error.</remarks>
     Unexpected = 6,
+
+    /// <summary>The caller's identity is missing or not verified.</summary>
+    /// <remarks>HTTP: 401 Unauthorized.</remarks>
+    Unauthenticated = 7,
+
+    /// <summary>The caller does not have permission.</summary>
+    /// <remarks>HTTP: 403 Forbidden.</remarks>
+    Forbidden = 8,
+
+    /// <summary>The service is temporarily unable to respond.</summary>
+    /// <remarks>HTTP: 503 Service Unavailable.</remarks>
+    Unavailable = 9,
+
+    /// <summary>No response arrived in time. The operation may still have completed.</summary>
+    /// <remarks>HTTP: 504 Gateway Timeout, or 408 Request Timeout.</remarks>
+    TimedOut = 10,
+
+    /// <summary>The caller sent too many requests.</summary>
+    /// <remarks>HTTP: 429 Too Many Requests.</remarks>
+    RateLimited = 11,
+
+    /// <summary>A dependency returned an invalid response.</summary>
+    /// <remarks>HTTP: 502 Bad Gateway.</remarks>
+    DependencyFailed = 12,
 }
