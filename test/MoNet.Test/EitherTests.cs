@@ -6,7 +6,7 @@ namespace MoNet.Test;
 
 public class EitherTests
 {
-    private static Failure NotFound(string what = "nope") => new(FailureReason.NotFound, what);
+    private static Failure NotFound(string what = "nope") => new(FailureCategory.NotFound, what);
 
     // ── The two cases ────────────────────────────────────────────────────────
 
@@ -20,12 +20,12 @@ public class EitherTests
     }
 
     [Fact]
-    public void AFailureCarriesItsReasonAndMessage()
+    public void AFailureCarriesItsCategoryAndMessage()
     {
         Either<int> either = NotFound("no such variable");
 
         var failure = either.Should().BeOfType<Failed<int>>().Which.Failure;
-        failure.Reason.Should().Be(FailureReason.NotFound);
+        failure.Category.Should().Be(FailureCategory.NotFound);
         failure.Message.Should().Be("no such variable");
     }
 
@@ -48,8 +48,8 @@ public class EitherTests
         Either<int> ok = 7;
         Either<int> bad = NotFound();
 
-        ok.Match(v => $"got {v}", f => $"failed {f.Reason}").Should().Be("got 7");
-        bad.Match(v => $"got {v}", f => $"failed {f.Reason}").Should().Be("failed NotFound");
+        ok.Match(v => $"got {v}", f => $"failed {f.Category}").Should().Be("got 7");
+        bad.Match(v => $"got {v}", f => $"failed {f.Category}").Should().Be("failed NotFound");
     }
 
     [Fact]
@@ -58,8 +58,8 @@ public class EitherTests
         var seen = new List<string>();
         Either<int> ok = 7;
 
-        ok.Switch(v => seen.Add($"value {v}"), f => seen.Add($"failure {f.Reason}"));
-        NotFound().AsType<int>().Switch(v => seen.Add($"value {v}"), f => seen.Add($"failure {f.Reason}"));
+        ok.Switch(v => seen.Add($"value {v}"), f => seen.Add($"failure {f.Category}"));
+        NotFound().AsType<int>().Switch(v => seen.Add($"value {v}"), f => seen.Add($"failure {f.Category}"));
 
         seen.Should().Equal("value 7", "failure NotFound");
     }
@@ -96,13 +96,13 @@ public class EitherTests
         Either<int> Parse(string s)
         {
             ran.Add("parse");
-            return int.TryParse(s, out var n) ? n : new Failure(FailureReason.Invalid, $"'{s}' is not a number");
+            return int.TryParse(s, out var n) ? n : new Failure(FailureCategory.Invalid, $"'{s}' is not a number");
         }
 
         Either<int> Halve(int n)
         {
             ran.Add("halve");
-            return n % 2 == 0 ? n / 2 : new Failure(FailureReason.Unprocessable, $"{n} is odd");
+            return n % 2 == 0 ? n / 2 : new Failure(FailureCategory.Unprocessable, $"{n} is odd");
         }
 
         Parse("8").Then(Halve).Should().BeOfType<Succeeded<int>>().Which.Value.Should().Be(4);
@@ -112,7 +112,7 @@ public class EitherTests
         var failed = Parse("eight").Then(Halve);
 
         failed.Should().BeOfType<Failed<int>>()
-            .Which.Failure.Reason.Should().Be(FailureReason.Invalid);
+            .Which.Failure.Category.Should().Be(FailureCategory.Invalid);
         ran.Should().Equal(["parse"], "the continuation never runs after a failure");
     }
 
@@ -190,7 +190,7 @@ public class EitherTests
         Either<int> bad = NotFound();
         bad.TryGetValue(out var noValue, out var failure).Should().BeFalse();
         noValue.Should().Be(default(int));
-        failure!.Reason.Should().Be(FailureReason.NotFound);
+        failure!.Category.Should().Be(FailureCategory.NotFound);
     }
 
     /* The ordinary way of adding a case is blocked: the parameterless constructor is private protected, so a
@@ -235,7 +235,7 @@ public class EitherTests
     public void AFailureCanCarryStructuredDetail()
     {
         string[] problems = ["m has no dimensionality", "the sum mixes mass and length"];
-        Either<int> either = new Failure<string[]>(FailureReason.Unprocessable, "2 problems", problems);
+        Either<int> either = new Failure<string[]>(FailureCategory.Unprocessable, "2 problems", problems);
 
         either.TryGetFailure(out var failure).Should().BeTrue();
         failure.Should().BeOfType<Failure<string[]>>()
@@ -247,10 +247,10 @@ public class EitherTests
     [Fact]
     public void ADetailBlindCallerTreatsItAsAnyOtherFailure()
     {
-        Either<int> either = new Failure<string[]>(FailureReason.Conflict, "clashed", ["a", "b"]);
+        Either<int> either = new Failure<string[]>(FailureCategory.Conflict, "clashed", ["a", "b"]);
 
         either.DidFail.Should().BeTrue();
-        either.Match(v => "value", f => $"{f.Reason}: {f.Message}").Should().Be("Conflict: clashed");
+        either.Match(v => "value", f => $"{f.Category}: {f.Message}").Should().Be("Conflict: clashed");
         either.ValueOr(-1).Should().Be(-1);
     }
 
@@ -259,7 +259,7 @@ public class EitherTests
     [Fact]
     public void RelayingPreservesTheDetailAcrossPayloadTypes()
     {
-        var original = new Failure<string[]>(FailureReason.Unprocessable, "2 problems", ["one", "two"]);
+        var original = new Failure<string[]>(FailureCategory.Unprocessable, "2 problems", ["one", "two"]);
         Either<int> deep = original;
 
         deep.TryGetFailure(out var relayed).Should().BeTrue();
@@ -274,7 +274,7 @@ public class EitherTests
     [Fact]
     public void ThenPassesDetailedFailuresThroughUntouched()
     {
-        var original = new Failure<int[]>(FailureReason.Invalid, "bad", [1, 2, 3]);
+        var original = new Failure<int[]>(FailureCategory.Invalid, "bad", [1, 2, 3]);
         Either<int> start = original;
 
         start.Then(v => (Either<string>)v.ToString())
@@ -287,18 +287,18 @@ public class EitherTests
     [Fact]
     public void ADetailedFailureIsNotEqualToAPlainOne()
     {
-        var detailed = new Failure<string[]>(FailureReason.Invalid, "bad", ["x"]);
-        var plain = new Failure(FailureReason.Invalid, "bad");
+        var detailed = new Failure<string[]>(FailureCategory.Invalid, "bad", ["x"]);
+        var plain = new Failure(FailureCategory.Invalid, "bad");
 
         detailed.Should().NotBe(plain);
         ((Failure)detailed).Should().NotBe(plain);
     }
 
-    /* No zero member, so a failure deserialized without a reason is detectably absent rather than silently
+    /* No zero member, so a failure deserialized without a category is detectably absent rather than silently
        NotFound. Same rule as SolvingRole and AgreementRule. */
     [Fact]
-    public void NoFailureReasonIsZero()
+    public void NoFailureCategoryIsZero()
     {
-        Enum.GetValues<FailureReason>().Should().NotContain(default(FailureReason));
+        Enum.GetValues<FailureCategory>().Should().NotContain(default(FailureCategory));
     }
 }

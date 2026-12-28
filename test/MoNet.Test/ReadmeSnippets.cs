@@ -11,10 +11,10 @@ public class ReadmeSnippets
     public void StartHere()
     {
         static Either<int> Parse(string text) =>
-            int.TryParse(text, out var n) ? n : new Failure(FailureReason.Invalid, $"'{text}' is not a number");
+            int.TryParse(text, out var n) ? n : new Failure(FailureCategory.Invalid, $"'{text}' is not a number");
 
         static Either<int> Halve(int n) =>
-            n % 2 == 0 ? n / 2 : new Failure(FailureReason.Unprocessable, $"{n} is odd");
+            n % 2 == 0 ? n / 2 : new Failure(FailureCategory.Unprocessable, $"{n} is odd");
 
         static string HalfPlusOne(string message) =>
             Parse(message)
@@ -50,8 +50,8 @@ public class ReadmeSnippets
         static int UseFallback(Either<int> attempt) => attempt.ValueOr(-1);
 
         Either<int> success = 7;
-        Either<int> failed = new Failure(FailureReason.NotFound, "nope");
-        Either<string> relayed = new Failure(FailureReason.NotFound, "nope");
+        Either<int> failed = new Failure(FailureCategory.NotFound, "nope");
+        Either<string> relayed = new Failure(FailureCategory.NotFound, "nope");
 
         RelayFailure(success).Should().Be((Either<string>)"succeeded");
         RelayFailure(failed).Should().Be(relayed);
@@ -65,7 +65,7 @@ public class ReadmeSnippets
     public void AttachingDetail()
     {
         Either<int> result = new Failure<string[]>(
-            FailureReason.Invalid, "2 problems", ["name is missing", "age is negative"]);
+            FailureCategory.Invalid, "2 problems", ["name is missing", "age is negative"]);
 
         string? printed = null;
         if (result.TryGetFailure(out var failure) && failure is Failure<string[]> detailed)

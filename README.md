@@ -19,8 +19,8 @@ The namespace is `MoNet`.
 | `Either<TValue>` | abstract record | Result of fallible operation.  Base class for `Succeeded<TValue>` and `Failed<TValue>`. |
 | `Succeeded<TValue>` | sealed record | Subclass of result that has a `Value`. |
 | `Failed<TValue>` | sealed record | Subclass of result that has a `Failure`. |
-| `Failure` | record | A `FailureReason` and a descriptive message. Does not include type param from `Failed` or `Either`. |
-| `FailureReason` | enum | Category of failure.  Distinct from (though analogous to) HTTP response code |
+| `Failure` | record | A `FailureCategory` and a descriptive message. Does not include type param from `Failed` or `Either`. |
+| `FailureCategory` | enum | Category of failure.  Distinct from (though analogous to) HTTP response code |
 | `Failure<TDetail>` | sealed record | A failure with structured findings attached. |
 
 ## Start here
@@ -30,10 +30,10 @@ using MoNet;
 
 // Both conversions are implicit, so returning either reads like returning the value.
 static Either<int> Parse(string text) =>
-    int.TryParse(text, out var n) ? n : new Failure(FailureReason.Invalid, $"'{text}' is not a number");
+    int.TryParse(text, out var n) ? n : new Failure(FailureCategory.Invalid, $"'{text}' is not a number");
 
 static Either<int> Halve(int n) =>
-    n % 2 == 0 ? n / 2 : new Failure(FailureReason.Unprocessable, $"{n} is odd");
+    n % 2 == 0 ? n / 2 : new Failure(FailureCategory.Unprocessable, $"{n} is odd");
 
 static string HalfPlusOne(string message) =>
     Parse(message)
@@ -68,7 +68,7 @@ return attempt.ValueOr(DEFAULT_VALUE);
 
 ```csharp
 Either<int> result = new Failure<string[]>(
-    FailureReason.Invalid, "2 problems", ["name is missing", "age is negative"]);
+    FailureCategory.Invalid, "2 problems", ["name is missing", "age is negative"]);
 
 // test for the detailed type to read the detail
 if (result.TryGetFailure(out var failure) && failure is Failure<string[]> detailed)
@@ -83,7 +83,7 @@ if (result.TryGetFailure(out var failure) && failure is Failure<string[]> detail
 - **`Then` short-circuits.** The first failure skips every later step, and nothing in between tests for one.
 - **A failure propagates without being rebuilt.** `Failure` has no type parameter, so relaying one upward through a caller of a different value type uses the same instance.
 - **Cases compare by value** not by object address since they are records.
-- **No `FailureReason` is zero**, so one deserialized without a reason is detectably absent.
+- **No `FailureCategory` is zero**, so one deserialized without a category is detectably absent.
 
 ## Potential Surprises
 
