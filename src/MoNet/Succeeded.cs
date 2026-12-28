@@ -1,9 +1,9 @@
 namespace MoNet;
 
-/// <summary>A successful <see cref="Either{TValue}"/>. Holds the value.</summary>
+/// <summary>A successful <see cref="Outcome{TValue}"/>. Holds the value.</summary>
 /// <param name="Value">The value.</param>
 /// <typeparam name="TValue">The type of the value.</typeparam>
-public sealed record Succeeded<TValue>(TValue Value) : Either<TValue>
+public sealed record Succeeded<TValue>(TValue Value) : Outcome<TValue>
 {
     public override bool DidFail => false;
 

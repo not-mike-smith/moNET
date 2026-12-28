@@ -4,7 +4,7 @@ using Xunit;
 
 namespace MoNet.Test;
 
-public class EitherTests
+public class OutcomeTests
 {
     private static Failure NotFound(string what = "nope") => new(FailureCategory.NotFound, what);
 
@@ -13,28 +13,28 @@ public class EitherTests
     [Fact]
     public void ASuccessCarriesItsValue()
     {
-        Either<int> either = 42;
+        Outcome<int> outcome = 42;
 
-        either.Should().BeOfType<Succeeded<int>>()
+        outcome.Should().BeOfType<Succeeded<int>>()
             .Which.Value.Should().Be(42);
     }
 
     [Fact]
     public void AFailureCarriesItsCategoryAndMessage()
     {
-        Either<int> either = NotFound("no such variable");
+        Outcome<int> outcome = NotFound("no such variable");
 
-        var failure = either.Should().BeOfType<Failed<int>>().Which.Failure;
+        var failure = outcome.Should().BeOfType<Failed<int>>().Which.Failure;
         failure.Category.Should().Be(FailureCategory.NotFound);
         failure.Message.Should().Be("no such variable");
     }
 
-    /* Both conversions are implicit so a method returning Either<T> reads like one returning T — `return value;`
+    /* Both conversions are implicit so a method returning Outcome<T> reads like one returning T — `return value;`
        and `return failure;` both work, with no wrapper at the call site. */
     [Fact]
     public void BothConversionsAreImplicit()
     {
-        static Either<string> Lookup(bool found) => found ? "found it" : NotFound();
+        static Outcome<string> Lookup(bool found) => found ? "found it" : NotFound();
 
         Lookup(true).Should().BeOfType<Succeeded<string>>();
         Lookup(false).Should().BeOfType<Failed<string>>();
@@ -45,8 +45,8 @@ public class EitherTests
     [Fact]
     public void MatchAnswersFromWhicheverCaseApplies()
     {
-        Either<int> ok = 7;
-        Either<int> bad = NotFound();
+        Outcome<int> ok = 7;
+        Outcome<int> bad = NotFound();
 
         ok.Match(v => $"got {v}", f => $"failed {f.Category}").Should().Be("got 7");
         bad.Match(v => $"got {v}", f => $"failed {f.Category}").Should().Be("failed NotFound");
@@ -56,7 +56,7 @@ public class EitherTests
     public void SwitchRunsOnlyTheBranchThatApplies()
     {
         var seen = new List<string>();
-        Either<int> ok = 7;
+        Outcome<int> ok = 7;
 
         ok.Switch(v => seen.Add($"value {v}"), f => seen.Add($"failure {f.Category}"));
         NotFound().AsType<int>().Switch(v => seen.Add($"value {v}"), f => seen.Add($"failure {f.Category}"));
@@ -67,8 +67,8 @@ public class EitherTests
     [Fact]
     public void ValueOrSubstitutesOnlyForAFailure()
     {
-        Either<int> ok = 7;
-        Either<int> bad = NotFound();
+        Outcome<int> ok = 7;
+        Outcome<int> bad = NotFound();
 
         ok.ValueOr(-1).Should().Be(7);
         bad.ValueOr(-1).Should().Be(-1);
@@ -79,8 +79,8 @@ public class EitherTests
     [Fact]
     public void MapTransformsAValueAndLeavesAFailureAlone()
     {
-        Either<int> ok = 7;
-        Either<int> bad = NotFound();
+        Outcome<int> ok = 7;
+        Outcome<int> bad = NotFound();
 
         ok.Map(v => v * 2).Should().BeOfType<Succeeded<int>>().Which.Value.Should().Be(14);
         bad.Map(v => v * 2).Should().BeOfType<Failed<int>>();
@@ -93,13 +93,13 @@ public class EitherTests
     {
         var ran = new List<string>();
 
-        Either<int> Parse(string s)
+        Outcome<int> Parse(string s)
         {
             ran.Add("parse");
             return int.TryParse(s, out var n) ? n : new Failure(FailureCategory.Invalid, $"'{s}' is not a number");
         }
 
-        Either<int> Halve(int n)
+        Outcome<int> Halve(int n)
         {
             ran.Add("halve");
             return n % 2 == 0 ? n / 2 : new Failure(FailureCategory.Unprocessable, $"{n} is odd");
@@ -122,9 +122,9 @@ public class EitherTests
     public void AFailurePropagatesAcrossPayloadTypesUnchanged()
     {
         var original = NotFound("the variable");
-        Either<string> upstream = original;
+        Outcome<string> upstream = original;
 
-        Either<int> propagated = upstream is Failed<string> f ? f.Failure : 0;
+        Outcome<int> propagated = upstream is Failed<string> f ? f.Failure : 0;
 
         propagated.Should().BeOfType<Failed<int>>()
             .Which.Failure.Should().BeSameAs(original);
@@ -141,11 +141,11 @@ public class EitherTests
 
     // ── What the type refuses to let you do ──────────────────────────────────
 
-    /* A Value on Either would have nothing to return on a failure. DidFail always has an answer. */
+    /* A Value on Outcome would have nothing to return on a failure. DidFail always has an answer. */
     [Fact]
     public void TheBaseTypeAnswersWhetherItFailedButNeverWithAValue()
     {
-        var members = typeof(Either<int>).GetMembers().Select(m => m.Name).ToList();
+        var members = typeof(Outcome<int>).GetMembers().Select(m => m.Name).ToList();
 
         members.Should().NotContain("Value");
         members.Should().Contain("DidFail");
@@ -156,23 +156,23 @@ public class EitherTests
     [InlineData(false)]
     public void DidFailAnswersFromTheCase(bool shouldFail)
     {
-        Either<int> either = shouldFail ? NotFound() : 1;
+        Outcome<int> outcome = shouldFail ? NotFound() : 1;
 
-        either.DidFail.Should().Be(shouldFail);
+        outcome.DidFail.Should().Be(shouldFail);
     }
 
     /* The non-functional way to relay a dependency's failure. The failure converts implicitly, so a caller
-       returning Either<Other> writes `return failure;` with no mention of its own value type. */
+       returning Outcome<Other> writes `return failure;` with no mention of its own value type. */
     [Fact]
     public void TryGetFailureHandsOutTheFailureForAnEarlyReturn()
     {
         var original = NotFound("the dependency");
 
-        Either<int> bad = original;
+        Outcome<int> bad = original;
         bad.TryGetFailure(out var relayed).Should().BeTrue();
         relayed.Should().BeSameAs(original);
 
-        Either<int> ok = 1;
+        Outcome<int> ok = 1;
         ok.TryGetFailure(out var none).Should().BeFalse();
         none.Should().BeNull();
     }
@@ -182,12 +182,12 @@ public class EitherTests
     [Fact]
     public void TryGetValueHandsOutWhicheverThereIs()
     {
-        Either<int> ok = 7;
+        Outcome<int> ok = 7;
         ok.TryGetValue(out var value, out var noFailure).Should().BeTrue();
         value.Should().Be(7);
         noFailure.Should().BeNull();
 
-        Either<int> bad = NotFound();
+        Outcome<int> bad = NotFound();
         bad.TryGetValue(out var noValue, out var failure).Should().BeFalse();
         noValue.Should().Be(default(int));
         failure!.Category.Should().Be(FailureCategory.NotFound);
@@ -203,7 +203,7 @@ public class EitherTests
     [Fact]
     public void TheOrdinaryWayOfAddingACaseIsBlocked()
     {
-        var constructors = typeof(Either<>).GetConstructors(
+        var constructors = typeof(Outcome<>).GetConstructors(
             System.Reflection.BindingFlags.Instance
             | System.Reflection.BindingFlags.Public
             | System.Reflection.BindingFlags.NonPublic);
@@ -220,8 +220,8 @@ public class EitherTests
     [Fact]
     public void CasesCompareByValueAndNeverAcrossCases()
     {
-        ((Either<int>)7).Should().Be((Either<int>)7);
-        ((Either<int>)7).Should().NotBe((Either<int>)8);
+        ((Outcome<int>)7).Should().Be((Outcome<int>)7);
+        ((Outcome<int>)7).Should().NotBe((Outcome<int>)8);
 
         new Failed<int>(NotFound()).Should().Be(new Failed<int>(NotFound()));
         new Failed<int>(NotFound()).Should().NotBe(new Succeeded<int>(0));
@@ -230,14 +230,14 @@ public class EitherTests
     // ── Failures with structured detail ──────────────────────────────────────
 
     /* The motivating case: a failed build has a list of findings, not one message. Subtyping carries them
-       without Either gaining a second type parameter. */
+       without Outcome gaining a second type parameter. */
     [Fact]
     public void AFailureCanCarryStructuredDetail()
     {
         string[] problems = ["m has no dimensionality", "the sum mixes mass and length"];
-        Either<int> either = new Failure<string[]>(FailureCategory.Unprocessable, "2 problems", problems);
+        Outcome<int> outcome = new Failure<string[]>(FailureCategory.Unprocessable, "2 problems", problems);
 
-        either.TryGetFailure(out var failure).Should().BeTrue();
+        outcome.TryGetFailure(out var failure).Should().BeTrue();
         failure.Should().BeOfType<Failure<string[]>>()
             .Which.Detail.Should().BeSameAs(problems);
     }
@@ -247,11 +247,11 @@ public class EitherTests
     [Fact]
     public void ADetailBlindCallerTreatsItAsAnyOtherFailure()
     {
-        Either<int> either = new Failure<string[]>(FailureCategory.Conflict, "clashed", ["a", "b"]);
+        Outcome<int> outcome = new Failure<string[]>(FailureCategory.Conflict, "clashed", ["a", "b"]);
 
-        either.DidFail.Should().BeTrue();
-        either.Match(v => "value", f => $"{f.Category}: {f.Message}").Should().Be("Conflict: clashed");
-        either.ValueOr(-1).Should().Be(-1);
+        outcome.DidFail.Should().BeTrue();
+        outcome.Match(v => "value", f => $"{f.Category}: {f.Message}").Should().Be("Conflict: clashed");
+        outcome.ValueOr(-1).Should().Be(-1);
     }
 
     /* Detail attached deep in a call stack has to survive the relay to the top, or the shape is useless: the
@@ -260,10 +260,10 @@ public class EitherTests
     public void RelayingPreservesTheDetailAcrossPayloadTypes()
     {
         var original = new Failure<string[]>(FailureCategory.Unprocessable, "2 problems", ["one", "two"]);
-        Either<int> deep = original;
+        Outcome<int> deep = original;
 
         deep.TryGetFailure(out var relayed).Should().BeTrue();
-        Either<string> middle = relayed!;
+        Outcome<string> middle = relayed!;
         middle.TryGetFailure(out var atTheTop).Should().BeTrue();
 
         atTheTop.Should().BeSameAs(original);
@@ -275,9 +275,9 @@ public class EitherTests
     public void ThenPassesDetailedFailuresThroughUntouched()
     {
         var original = new Failure<int[]>(FailureCategory.Invalid, "bad", [1, 2, 3]);
-        Either<int> start = original;
+        Outcome<int> start = original;
 
-        start.Then(v => (Either<string>)v.ToString())
+        start.Then(v => (Outcome<string>)v.ToString())
             .Should().BeOfType<Failed<string>>()
             .Which.Failure.Should().BeSameAs(original);
     }

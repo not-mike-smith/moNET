@@ -2,12 +2,12 @@
 
 Monad pattern for .NET.
 
-`Either` is a return type for operations that can fail, without relying on exceptions or `null`. Each failure has a category, so callers can handle different failures differently.
+`Outcome` is a return type for operations that can fail, without relying on exceptions or `null`. Each failure has a category, so callers can handle different failures differently.
 
 ## Install
 
 ```sh
-dotnet add package moNet.Either
+dotnet add package moNet.Outcome
 ```
 
 The namespace is `MoNet`.
@@ -16,10 +16,10 @@ The namespace is `MoNet`.
 
 | Type | Kind | Role |
 | --- | --- | --- |
-| `Either<TValue>` | abstract record | Result of fallible operation.  Base class for `Succeeded<TValue>` and `Failed<TValue>`. |
+| `Outcome<TValue>` | abstract record | Result of fallible operation.  Base class for `Succeeded<TValue>` and `Failed<TValue>`. |
 | `Succeeded<TValue>` | sealed record | Subclass of result that has a `Value`. |
 | `Failed<TValue>` | sealed record | Subclass of result that has a `Failure`. |
-| `Failure` | record | A `FailureCategory` and a descriptive message. Does not include type param from `Failed` or `Either`. |
+| `Failure` | record | A `FailureCategory` and a descriptive message. Does not include type param from `Failed` or `Outcome`. |
 | `FailureCategory` | enum | Category of failure.  Distinct from (though analogous to) HTTP response code |
 | `Failure<TDetail>` | sealed record | A failure with structured findings attached. |
 
@@ -29,10 +29,10 @@ The namespace is `MoNet`.
 using MoNet;
 
 // Both conversions are implicit, so returning either reads like returning the value.
-static Either<int> Parse(string text) =>
+static Outcome<int> Parse(string text) =>
     int.TryParse(text, out var n) ? n : new Failure(FailureCategory.Invalid, $"'{text}' is not a number");
 
-static Either<int> Halve(int n) =>
+static Outcome<int> Halve(int n) =>
     n % 2 == 0 ? n / 2 : new Failure(FailureCategory.Unprocessable, $"{n} is odd");
 
 static string HalfPlusOne(string message) =>
@@ -67,7 +67,7 @@ return attempt.ValueOr(DEFAULT_VALUE);
 ## Attaching detail to a failure
 
 ```csharp
-Either<int> result = new Failure<string[]>(
+Outcome<int> result = new Failure<string[]>(
     FailureCategory.Invalid, "2 problems", ["name is missing", "age is negative"]);
 
 // test for the detailed type to read the detail
@@ -78,7 +78,7 @@ if (result.TryGetFailure(out var failure) && failure is Failure<string[]> detail
 ## Guarantees
 
 - **A failure never produces a value and never throws.** The value lives on `Succeeded<TValue>` and the
-  failure on `Failed<TValue>`, so a caller holding `Either<TValue>` cannot read either without first
+  failure on `Failed<TValue>`, so a caller holding `Outcome<TValue>` cannot read either without first
   establishing which case it has.
 - **`Then` short-circuits.** The first failure skips every later step, and nothing in between tests for one.
 - **A failure propagates without being rebuilt.** `Failure` has no type parameter, so relaying one upward through a caller of a different value type uses the same instance.
@@ -87,16 +87,16 @@ if (result.TryGetFailure(out var failure) && failure is Failure<string[]> detail
 
 ## Potential Surprises
 
-- **The class hierarchy is closed by convention, not by the compiler.** Only `Succeeded` and `Failed` are meant to inherit from `Either`, but the compiler doesn't fully enforce it.
+- **The class hierarchy is closed by convention, not by the compiler.** Only `Succeeded` and `Failed` are meant to inherit from `Outcome`, but the compiler doesn't fully enforce it.
 - **Failure Detail is a subtype, not a second type parameter.** `Failure<TDetail>` carries structured findings (e.g. the
   list of problems behind a failed validation) and everything that takes a `Failure` takes one of these, so a
   caller that only relays or reports a failure needs to know nothing about them.
-- **`Map` on a transform returning null** gives a `Succeeded` wrapping null rather than a failure. `Either`
+- **`Map` on a transform returning null** gives a `Succeeded` wrapping null rather than a failure. `Outcome`
   says whether an operation worked, not whether its answer was non-null.
 
 ## Is it a monad?
 
-`Either<TValue>` with the implicit conversion from a value as *return* and `Then` as *bind* satisfies the
+`Outcome<TValue>` with the implicit conversion from a value as *return* and `Then` as *bind* satisfies the
 monad laws: wrapping a value and then binding is the same as applying the function, binding with the wrapping
 conversion changes nothing, and chained `Then`s associate. `Map` is the functor's map. There is no LINQ query
 syntax (`Select` / `SelectMany`); `Then` and `Map` are the same operations under their own names.

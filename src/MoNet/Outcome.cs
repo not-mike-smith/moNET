@@ -9,10 +9,10 @@ namespace MoNet;
 /// Get the value with <see cref="Match{TOut}"/>, <see cref="TryGetValue"/> or <see cref="ValueOr"/>.
 /// </remarks>
 /// <typeparam name="TValue">The type of the value on success.</typeparam>
-public abstract record Either<TValue>
+public abstract record Outcome<TValue>
 {
-    // Private protected: only Succeeded and Failed are meant to inherit from Either.
-    private protected Either() { }
+    // Private protected: only Succeeded and Failed are meant to inherit from Outcome.
+    private protected Outcome() { }
 
     /// <summary>True if this holds a <see cref="Failure"/>, false if it holds a value.</summary>
     public abstract bool DidFail { get; }
@@ -35,14 +35,14 @@ public abstract record Either<TValue>
     /// <typeparam name="TOut">The type of the transformed value.</typeparam>
     /// <param name="transform">Receives the value. Not called on a failure.</param>
     /// <remarks>For a fallible transform, use <see cref="Then{TOut}"/>.</remarks>
-    public Either<TOut> Map<TOut>(Func<TValue, TOut> transform) =>
-        Match(value => (Either<TOut>)transform(value)!, failure => failure.AsType<TOut>());
+    public Outcome<TOut> Map<TOut>(Func<TValue, TOut> transform) =>
+        Match(value => (Outcome<TOut>)transform(value)!, failure => failure.AsType<TOut>());
 
     /// <summary>Chains another fallible operation. An existing failure passes through unchanged.</summary>
     /// <typeparam name="TOut">The type of the next operation's value.</typeparam>
     /// <param name="next">Receives the value. Not called on a failure.</param>
     /// <remarks>For an infallible operation, use <see cref="Map{TOut}"/>.</remarks>
-    public Either<TOut> Then<TOut>(Func<TValue, Either<TOut>> next) =>
+    public Outcome<TOut> Then<TOut>(Func<TValue, Outcome<TOut>> next) =>
         Match(next, failure => failure.AsType<TOut>());
 
     /// <summary>Returns the value, or <paramref name="fallback"/> on a failure.</summary>
@@ -70,11 +70,11 @@ public abstract record Either<TValue>
         return failure is null;
     }
 
-    /// <summary>Allows implicit cast from a value to a succeeded <see cref="Either{TValue}"/>.</summary>
+    /// <summary>Allows implicit cast from a value to a succeeded <see cref="Outcome{TValue}"/>.</summary>
     /// <param name="value">The value.</param>
-    public static implicit operator Either<TValue>(TValue value) => new Succeeded<TValue>(value);
+    public static implicit operator Outcome<TValue>(TValue value) => new Succeeded<TValue>(value);
 
-    /// <summary>Allows implicit cast from a failure to a failed <see cref="Either{TValue}"/>.</summary>
+    /// <summary>Allows implicit cast from a failure to a failed <see cref="Outcome{TValue}"/>.</summary>
     /// <param name="failure">The failure.</param>
-    public static implicit operator Either<TValue>(Failure failure) => new Failed<TValue>(failure);
+    public static implicit operator Outcome<TValue>(Failure failure) => new Failed<TValue>(failure);
 }

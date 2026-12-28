@@ -7,16 +7,16 @@
 
     <!-- The publish workflow sets Version from the release tag. -->
     <PropertyGroup>
-        <PackageId>moNet.Either</PackageId>
+        <PackageId>moNet.Outcome</PackageId>
         <Version>0.0.0-dev</Version>
         <Authors>Michael Smith</Authors>
-        <Description>Either&lt;TValue&gt;: a value or a Failure, so that failing needs no exception and succeeding needs no null.</Description>
+        <Description>Outcome&lt;TValue&gt;: a value or a Failure, so that failing needs no exception and succeeding needs no null.</Description>
         <PackageLicenseExpression>MIT</PackageLicenseExpression>
         <PackageProjectUrl>https://github.com/not-mike-smith/moNET</PackageProjectUrl>
         <RepositoryUrl>https://github.com/not-mike-smith/moNET</RepositoryUrl>
         <RepositoryType>git</RepositoryType>
         <PackageReadmeFile>README.md</PackageReadmeFile>
-        <PackageTags>either;result;monad;functional</PackageTags>
+        <PackageTags>outcome;either;result;monad;functional</PackageTags>
     </PropertyGroup>
 
     <ItemGroup>
