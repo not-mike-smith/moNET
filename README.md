@@ -17,8 +17,8 @@ The namespace is `MoNet`.
 | Type | Kind | Role |
 | --- | --- | --- |
 | `Outcome<TValue>` | abstract record | Result of fallible operation.  Base class for `Succeeded<TValue>` and `Failed<TValue>`. |
-| `Succeeded<TValue>` | sealed record | Subclass of result that has a `Value`. |
-| `Failed<TValue>` | sealed record | Subclass of result that has a `Failure`. |
+| `Succeeded<TValue>` | sealed record | Subclass of `Outcome` that has a `Value`. |
+| `Failed<TValue>` | sealed record | Subclass of `Outcome` that has a `Failure`. |
 | `Failure` | record | A `FailureCategory` and a descriptive message. Does not include type param from `Failed` or `Outcome`. |
 | `FailureCategory` | enum | Category of failure.  Distinct from (though analogous to) HTTP response code |
 | `Failure<TDetail>` | sealed record | A failure with structured findings attached. |
