@@ -2,19 +2,26 @@
 
 Monad pattern for .NET.
 
-What an operation that might not succeed returns, so that failing needs no exception and succeeding needs
-no null.
+`Either` is a return type for operations that can fail, without relying on exceptions or `null`. Each failure has a category, so callers can handle different failures differently.
+
+## Install
+
+```sh
+dotnet add package moNet.Either
+```
+
+The namespace is `MoNet`.
 
 ## What's here
 
 | Type | Kind | Role |
 | --- | --- | --- |
-| `Either<TValue>` | abstract record | Either a value or a `Failure`. Carries `DidFail`, `Match`, `Map`, `Then`, `TryGetFailure`, `TryGetValue`. |
-| `Succeeded<TValue>` | sealed record | The case that has a `Value`. |
-| `Failed<TValue>` | sealed record | The case that has a `Failure`. |
-| `Failure` | record | A `FailureReason` and a message. Not generic, so it can travel. |
+| `Either<TValue>` | abstract record | Result of fallible operation.  Base class for `Succeeded<TValue>` and `Failed<TValue>`. |
+| `Succeeded<TValue>` | sealed record | Subclass of result that has a `Value`. |
+| `Failed<TValue>` | sealed record | Subclass of result that has a `Failure`. |
+| `Failure` | record | A `FailureReason` and a descriptive message. Does not include type param from `Failed` or `Either`. |
+| `FailureReason` | enum | Category of failure.  Distinct from (though analogous to) HTTP response code |
 | `Failure<TDetail>` | sealed record | A failure with structured findings attached. |
-| `FailureReason` | enum | Why something failed, at a level a caller can branch on. Names no transport. |
 
 ## Start here
 
@@ -28,82 +35,71 @@ static Either<int> Parse(string text) =>
 static Either<int> Halve(int n) =>
     n % 2 == 0 ? n / 2 : new Failure(FailureReason.Unprocessable, $"{n} is odd");
 
-var message = Parse("8")
-    .Then(Halve)                       // chains an operation that can itself fail
-    .Map(halved => halved + 1)         // transforms a value; a failure passes through
-    .Match(v => $"got {v}", f => $"failed: {f}");
+static string HalfPlusOne(string message) =>
+    Parse(message)
+        .Then(Halve)                // chains an operation that can itself fail
+        .Map(halved => halved + 1)  // transforms a value; a failure passes through
+        .Match(v => $"got {v}", f => $"failed: {f}");
+
+HalfPlusOne("8"); // -> "got 5"
+HalfPlusOne("9"); // -> "failed: Unprocessable: 9 is odd"
+HalfPlusOne("Z"); // -> "failed: Invalid: 'Z' is not a number"
 ```
 
 ## Giving up early, without writing in a functional style
 
 ```csharp
-// relay a dependency's failure; the implicit conversion retypes it
 var attempt = _dependency.DoSomething(parameters);
-if (attempt.TryGetFailure(out var failure)) return failure;
 
-// relay, then use the value — no cast on either path
-if (! attempt.TryGetValue(out var value, out var failure)) return failure;
+// exit early with a dependency's failure; the implicit conversion retypes it
+if (attempt.TryGetFailure(out var earlyFailure))
+    return earlyFailure;
+
+// early exit or retrieve and use the value — no cast on either path
+if (! attempt.TryGetValue(out var value, out var failure))
+    return failure;
 Use(value);
+
+// Use a specified fallback value on failure
+return attempt.ValueOr(DEFAULT_VALUE);
 ```
 
-`DidFail` answers the same question where the failure itself is not wanted — logging a count, say. Matching
-`Failed<T>` directly does the same job with nothing added to the type.
+## Attaching detail to a failure
+
+```csharp
+Either<int> result = new Failure<string[]>(
+    FailureReason.Invalid, "2 problems", ["name is missing", "age is negative"]);
+
+// test for the detailed type to read the detail
+if (result.TryGetFailure(out var failure) && failure is Failure<string[]> detailed)
+    Console.WriteLine(string.Join(", ", detailed.Detail)); // -> name is missing, age is negative
+```
 
 ## Guarantees
 
 - **A failure never produces a value and never throws.** The value lives on `Succeeded<TValue>` and the
   failure on `Failed<TValue>`, so a caller holding `Either<TValue>` cannot read either without first
   establishing which case it has.
-- **`Match` is total.** It is abstract, so every case must answer it.
 - **`Then` short-circuits.** The first failure skips every later step, and nothing in between tests for one.
-- **A failure propagates without being rebuilt.** `Failure` is not generic, so relaying one upward through a
-  caller of a different value type hands on the same instance — `AsType<TOther>()`, or the implicit
-  conversion. There is a test that the instance is the same one.
-- **Cases compare by value** and never across cases, as records.
+- **A failure propagates without being rebuilt.** `Failure` has no type parameter, so relaying one upward through a caller of a different value type uses the same instance.
+- **Cases compare by value** not by object address since they are records.
 - **No `FailureReason` is zero**, so one deserialized without a reason is detectably absent.
 
-## Surprises
+## Potential Surprises
 
-- **There is deliberately no `Value` on `Either<TValue>`.** It would be answerable on a failure, and a caller
-  would then reach it by casting — the runtime exception this type exists to replace. A test asserts the base
-  type exposes no such member. `DidFail` is not the same hazard: a boolean cannot be used to reach a value it
-  does not carry. Asking whether something failed is free; *answering with a value that is not there* is what
-  had to go.
-- **Nothing hands back a retyped `Either`.** `Failure.AsType<T>()` exists, but there is no
-  `Either<T>.AsType<TOther>()` — on a success it would have nothing to answer with but an exception. To relay
-  a dependency's failure, take the `Failure` out first (`TryGetFailure`, or matching `Failed<T>`) and return
-  that; the implicit conversion retypes it.
-- **The hierarchy is closed by convention, not by the compiler.** The parameterless constructor is
-  `private protected`, which blocks the ordinary way of adding a case from outside. But a record's copy
-  constructor cannot be narrower than `protected` while the record is unsealed (CS8878), and an outside type
-  can reach it with an explicit `base(borrowed)` call. **This is why `Match` is abstract rather than a
-  `switch` written over the two known cases** — `Match` stays total whatever exists, and a type switch would
-  not.
-- **Detail is a subtype, not a second type parameter.** `Failure<TDetail>` carries structured findings — the
-  list of problems behind a failed validation, say — and everything that takes a `Failure` takes one of these, so a
-  caller that only relays or reports a failure needs to know nothing about them. Recover them with a type test:
-  `if (failure is Failure<IReadOnlyList<ValidationProblem>> d) Render(d.Detail);`
-- **The cost of that shape: a signature does not advertise what its failures carry.** `Either<T>` says only
-  that it can fail. Where the detail matters, the member's own documentation has to say so — a second type
-  parameter would have said it in the type, at the price of two arguments everywhere and failures that no
-  longer chain across vocabularies.
-- **`FailureReason` names no transport.** Mapping one to an HTTP status, an exit code or a dialog belongs to
-  the outermost layer. The docstrings suggest HTTP statuses, but no code here maps to them.
+- **The class hierarchy is closed by convention, not by the compiler.** Only `Succeeded` and `Failed` are meant to inherit from `Either`, but the compiler doesn't fully enforce it.
+- **Failure Detail is a subtype, not a second type parameter.** `Failure<TDetail>` carries structured findings (e.g. the
+  list of problems behind a failed validation) and everything that takes a `Failure` takes one of these, so a
+  caller that only relays or reports a failure needs to know nothing about them.
 - **`Map` on a transform returning null** gives a `Succeeded` wrapping null rather than a failure. `Either`
   says whether an operation worked, not whether its answer was non-null.
 
 ## Is it a monad?
 
-Yes. `Either<TValue>` with the implicit conversion from a value as *return* and `Then` as *bind* satisfies the
+`Either<TValue>` with the implicit conversion from a value as *return* and `Then` as *bind* satisfies the
 monad laws: wrapping a value and then binding is the same as applying the function, binding with the wrapping
 conversion changes nothing, and chained `Then`s associate. `Map` is the functor's map. There is no LINQ query
-syntax (`Select` / `SelectMany`) yet; `Then` and `Map` are the same operations under their own names.
-
-## What does not belong here
-
-- The findings' own types. A `Failure<TDetail>` carries them as opaque detail and never knows what one is.
-- Transport mappings — status codes, exit codes, problem-detail documents → the outermost layer of whatever uses
-  this.
+syntax (`Select` / `SelectMany`); `Then` and `Map` are the same operations under their own names.
 
 ## Building
 
@@ -114,8 +110,6 @@ dotnet build moNET.slnx
 dotnet test moNET.slnx
 ```
 
-`ReadmeSnippets` compiles and runs the code shown under *Start here*, so this README cannot drift from the API.
+## License
 
-## Licence
-
-MIT — see [LICENSE](LICENSE).
+MIT — see [License](https://raw.githubusercontent.com/not-mike-smith/moNET/refs/heads/main/LICENSE).

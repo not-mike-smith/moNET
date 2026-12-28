@@ -2,14 +2,13 @@ using MoNet;
 using FluentAssertions;
 using Xunit;
 
-/* The snippets printed in this assembly's READMEs, compiled. Documentation that no longer builds is worse than
-   none, and prose alone cannot show that a shown `using` list is sufficient. */
+/* The code examples in README.md, compiled and run. These are copies, so change both together. */
 namespace MoNet.Test;
 
 public class ReadmeSnippets
 {
     [Fact]
-    public void EitherReadmeStartHere()
+    public void StartHere()
     {
         static Either<int> Parse(string text) =>
             int.TryParse(text, out var n) ? n : new Failure(FailureReason.Invalid, $"'{text}' is not a number");
@@ -17,18 +16,61 @@ public class ReadmeSnippets
         static Either<int> Halve(int n) =>
             n % 2 == 0 ? n / 2 : new Failure(FailureReason.Unprocessable, $"{n} is odd");
 
-        var message = Parse("8")
-            .Then(Halve)
-            .Map(halved => halved + 1)
-            .Match(v => $"got {v}", f => $"failed: {f}");
+        static string HalfPlusOne(string message) =>
+            Parse(message)
+                .Then(Halve)
+                .Map(halved => halved + 1)
+                .Match(v => $"got {v}", f => $"failed: {f}");
 
-        message.Should().Be("got 5");
+        HalfPlusOne("8").Should().Be("got 5");
+        HalfPlusOne("9").Should().Be("failed: Unprocessable: 9 is odd");
+        HalfPlusOne("Z").Should().Be("failed: Invalid: 'Z' is not a number");
+    }
 
-        // The two ways it can fail, each short-circuiting at a different step.
-        Parse("eight").Then(Halve).Map(h => h + 1).Match(v => $"got {v}", f => $"failed: {f}")
-            .Should().Be("failed: Invalid: 'eight' is not a number");
+    /* The README shows three alternatives in one block. Each is its own function here, so each one runs. */
+    [Fact]
+    public void GivingUpEarly()
+    {
+        static Either<string> RelayFailure(Either<int> attempt)
+        {
+            if (attempt.TryGetFailure(out var earlyFailure))
+                return earlyFailure;
 
-        Parse("7").Then(Halve).Map(h => h + 1).Match(v => $"got {v}", f => $"failed: {f}")
-            .Should().Be("failed: Unprocessable: 7 is odd");
+            return "succeeded";
+        }
+
+        static Either<string> UseValue(Either<int> attempt)
+        {
+            if (!attempt.TryGetValue(out var value, out var failure))
+                return failure;
+
+            return $"used {value}";
+        }
+
+        static int UseFallback(Either<int> attempt) => attempt.ValueOr(-1);
+
+        Either<int> success = 7;
+        Either<int> failed = new Failure(FailureReason.NotFound, "nope");
+        Either<string> relayed = new Failure(FailureReason.NotFound, "nope");
+
+        RelayFailure(success).Should().Be((Either<string>)"succeeded");
+        RelayFailure(failed).Should().Be(relayed);
+        UseValue(success).Should().Be((Either<string>)"used 7");
+        UseValue(failed).Should().Be(relayed);
+        UseFallback(success).Should().Be(7);
+        UseFallback(failed).Should().Be(-1);
+    }
+
+    [Fact]
+    public void AttachingDetail()
+    {
+        Either<int> result = new Failure<string[]>(
+            FailureReason.Invalid, "2 problems", ["name is missing", "age is negative"]);
+
+        string? printed = null;
+        if (result.TryGetFailure(out var failure) && failure is Failure<string[]> detailed)
+            printed = string.Join(", ", detailed.Detail);
+
+        printed.Should().Be("name is missing, age is negative");
     }
 }
