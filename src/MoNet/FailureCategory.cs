@@ -1,7 +1,7 @@
 namespace MoNet;
 
 /// <summary>The category of a <see cref="Failure"/>.</summary>
-public enum FailureReason
+public enum FailureCategory
 {
     /// <summary>The requested item does not exist.</summary>
     /// <remarks>HTTP: 404 Not Found.</remarks>

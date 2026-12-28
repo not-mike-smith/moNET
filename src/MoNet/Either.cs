@@ -54,7 +54,7 @@ public abstract record Either<TValue>
     /// <returns>True if this failed.</returns>
     public bool TryGetFailure([NotNullWhen(true)] out Failure? failure)
     {
-        failure = Match<Failure?>(_ => null, reason => reason);
+        failure = Match<Failure?>(_ => null, f => f);
         return failure is not null;
     }
 
@@ -64,9 +64,9 @@ public abstract record Either<TValue>
     /// <returns>True if this succeeded.</returns>
     public bool TryGetValue([NotNullWhen(true)] out TValue? value, [NotNullWhen(false)] out Failure? failure)
     {
-        var (held, reason) = Match<(TValue?, Failure?)>(v => (v, null), f => (default, f));
-        value = held;
-        failure = reason;
+        var (heldValue, heldFailure) = Match<(TValue?, Failure?)>(v => (v, null), f => (default, f));
+        value = heldValue;
+        failure = heldFailure;
         return failure is null;
     }
 
