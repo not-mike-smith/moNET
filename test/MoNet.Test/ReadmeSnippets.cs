@@ -10,10 +10,10 @@ public class ReadmeSnippets
     [Fact]
     public void StartHere()
     {
-        static Either<int> Parse(string text) =>
+        static Outcome<int> Parse(string text) =>
             int.TryParse(text, out var n) ? n : new Failure(FailureCategory.Invalid, $"'{text}' is not a number");
 
-        static Either<int> Halve(int n) =>
+        static Outcome<int> Halve(int n) =>
             n % 2 == 0 ? n / 2 : new Failure(FailureCategory.Unprocessable, $"{n} is odd");
 
         static string HalfPlusOne(string message) =>
@@ -31,7 +31,7 @@ public class ReadmeSnippets
     [Fact]
     public void GivingUpEarly()
     {
-        static Either<string> RelayFailure(Either<int> attempt)
+        static Outcome<string> RelayFailure(Outcome<int> attempt)
         {
             if (attempt.TryGetFailure(out var earlyFailure))
                 return earlyFailure;
@@ -39,7 +39,7 @@ public class ReadmeSnippets
             return "succeeded";
         }
 
-        static Either<string> UseValue(Either<int> attempt)
+        static Outcome<string> UseValue(Outcome<int> attempt)
         {
             if (!attempt.TryGetValue(out var value, out var failure))
                 return failure;
@@ -47,15 +47,15 @@ public class ReadmeSnippets
             return $"used {value}";
         }
 
-        static int UseFallback(Either<int> attempt) => attempt.ValueOr(-1);
+        static int UseFallback(Outcome<int> attempt) => attempt.ValueOr(-1);
 
-        Either<int> success = 7;
-        Either<int> failed = new Failure(FailureCategory.NotFound, "nope");
-        Either<string> relayed = new Failure(FailureCategory.NotFound, "nope");
+        Outcome<int> success = 7;
+        Outcome<int> failed = new Failure(FailureCategory.NotFound, "nope");
+        Outcome<string> relayed = new Failure(FailureCategory.NotFound, "nope");
 
-        RelayFailure(success).Should().Be((Either<string>)"succeeded");
+        RelayFailure(success).Should().Be((Outcome<string>)"succeeded");
         RelayFailure(failed).Should().Be(relayed);
-        UseValue(success).Should().Be((Either<string>)"used 7");
+        UseValue(success).Should().Be((Outcome<string>)"used 7");
         UseValue(failed).Should().Be(relayed);
         UseFallback(success).Should().Be(7);
         UseFallback(failed).Should().Be(-1);
@@ -64,7 +64,7 @@ public class ReadmeSnippets
     [Fact]
     public void AttachingDetail()
     {
-        Either<int> result = new Failure<string[]>(
+        Outcome<int> result = new Failure<string[]>(
             FailureCategory.Invalid, "2 problems", ["name is missing", "age is negative"]);
 
         string? printed = null;

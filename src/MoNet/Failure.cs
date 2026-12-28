@@ -6,10 +6,10 @@ namespace MoNet;
 /// <param name="Message">A description of the failure, for people to read.</param>
 public record Failure(FailureCategory Category, string Message)
 {
-    /// <summary>Converts this to a failed <see cref="Either{TValue}"/>.</summary>
+    /// <summary>Converts this to a failed <see cref="Outcome{TValue}"/>.</summary>
     /// <typeparam name="TValue">The type of the value on success.</typeparam>
     /// <remarks>Useful in ternaries and lambdas without a declared type.</remarks>
-    public Either<TValue> AsType<TValue>() => new Failed<TValue>(this);
+    public Outcome<TValue> AsType<TValue>() => new Failed<TValue>(this);
 
     public override string ToString() => $"{Category}: {Message}";
 }

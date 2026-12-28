@@ -1,6 +1,6 @@
 # moNET
 
-A small .NET 10 library, published to NuGet as `moNet.Either`. The namespace is `MoNet`.
+A small .NET 10 library, published to NuGet as `moNet.Outcome`. The namespace is `MoNet`.
 
 ## Before committing
 
