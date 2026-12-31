@@ -2,7 +2,7 @@
 
     <PropertyGroup>
         <RootNamespace>MoNet</RootNamespace>
-        <AssemblyName>MoNet</AssemblyName>
+        <AssemblyName>MoNet.Outcome</AssemblyName>
     </PropertyGroup>
 
     <!-- The publish workflow sets Version from the release tag. -->
